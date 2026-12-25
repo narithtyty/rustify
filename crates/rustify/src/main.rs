@@ -33,6 +33,7 @@ mod native;
 mod offline;
 mod pages;
 mod playback;
+mod power;
 mod proxy;
 mod session;
 #[cfg(windows)]
@@ -527,6 +528,7 @@ impl App for Rustify {
     }
 
     fn setup(&mut self, ctx: &mut Context) {
+        power::prevent_app_nap();
         tray::set_waker(ctx.waker());
         ctx.theme.dark = true;
         ctx.theme.accent = ACCENT;

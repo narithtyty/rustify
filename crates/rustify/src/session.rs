@@ -293,6 +293,7 @@ impl Desk {
             }
         };
         let player = Player::spawn_with(s.clone(), cache);
+        crate::power::watch(player.clone());
         let audio = player.snapshot();
         player.set_volume(prefs.volume);
         player.send(PlayerCommand::SkipDjSpeech(extra.skip_dj_speech));

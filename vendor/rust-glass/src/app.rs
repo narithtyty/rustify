@@ -366,6 +366,8 @@ struct Host<A: App> {
     info: FrameInfo,
     clipboard: Option<Clipboard>,
     redraw: bool,
+    /// The window is covered by another window or the lock screen.
+    occluded: bool,
     was_animating: bool,
     /// The last frame reached the GPU surface, whose present mode paces the next.
     paced: bool,
@@ -398,6 +400,7 @@ pub fn run(options: Options, app: impl App + 'static) -> Result<(), String> {
         info: FrameInfo::default(),
         clipboard: None,
         redraw: true,
+        occluded: false,
         was_animating: false,
         paced: false,
         error: None,
@@ -1044,7 +1047,14 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
             WindowEvent::Focused(f) => self.events.push(Event::Focus(f)),
             WindowEvent::DroppedFile(p) => self.app.file_dropped(&mut self.ctx, &p),
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {}
-            WindowEvent::Occluded(false) | WindowEvent::ThemeChanged(_) => {}
+            WindowEvent::Occluded(occluded) => {
+                self.occluded = occluded;
+                if !occluded {
+                    self.redraw = true;
+                }
+                dirty = false;
+            }
+            WindowEvent::ThemeChanged(_) => {}
             _ => dirty = false,
         }
         self.redraw |= dirty;
@@ -1064,7 +1074,11 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
         }
         let now = Instant::now();
         let hidden = match &self.live {
-            Some(l) => l.window.is_minimized() == Some(true) || l.window.is_visible() == Some(false),
+            Some(l) => {
+                self.occluded
+                    || l.window.is_minimized() == Some(true)
+                    || l.window.is_visible() == Some(false)
+            }
             None => self.parked.is_some(),
         };
         if let Some(dt) = self.app.minimized_interval()
